@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Receipt Roulette"
+description = "A mobile-friendly group bill-splitting app that lets friends assign shared and individual items, calculate each person's total, and play a quick roulette game to decide who covers the tip."
+version = "1.0.0"
+id = "artifacts/receipt-roulette"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22448
+
+[services.development]
+run = "pnpm --filter @workspace/receipt-roulette run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/receipt-roulette", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/receipt-roulette/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22448"
+BASE_PATH = "/"
