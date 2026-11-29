@@ -1,0 +1,69 @@
+{
+  "version": 2,
+  "skills": {
+    "agent-tools": {
+      "source": "inference-sh/skills",
+      "ref": "eb2684c319ff3ff8164a21c1a6e690616ad8548e",
+      "commit": "eb2684c319ff3ff8164a21c1a6e690616ad8548e",
+      "sourceType": "github",
+      "skillPath": "skills/agent-tools/SKILL.md",
+      "computedHash": "bccfabf06b4e1237faeb6b5fbcaac4102314c6b685ae6245649c8f70ba2f9cd9"
+    },
+    "better-auth-best-practices": {
+      "source": "better-auth/skills",
+      "ref": "e7d422e40e7ddfe5cd7514a2fea059d54fe6df5e",
+      "commit": "e7d422e40e7ddfe5cd7514a2fea059d54fe6df5e",
+      "sourceType": "github",
+      "skillPath": "better-auth/best-practices/SKILL.md",
+      "computedHash": "07a94ef045bace89d55db6fd60fa390ef689e1aa18c375cdb6b103ae9a0f015c"
+    },
+    "brainstorming": {
+      "source": "obra/superpowers",
+      "ref": "e16d611eee14ac4c3253b4bf4c55a98d905c2e64",
+      "commit": "e16d611eee14ac4c3253b4bf4c55a98d905c2e64",
+      "sourceType": "github",
+      "skillPath": "skills/brainstorming/SKILL.md",
+      "computedHash": "5dae6abc964ef1a2a95624b140520bce9578b50e94bf2f315c257a01c910cade"
+    },
+    "find-skills": {
+      "source": "vercel-labs/skills",
+      "ref": "0dd0490b1b795ae707a5596a54958db587a2465b",
+      "commit": "0dd0490b1b795ae707a5596a54958db587a2465b",
+      "sourceType": "github",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "computedHash": "bad9884f0a4a7e827bf677c4b63e04053b2290c6671954fcb5a6cae692c5a13f"
+    },
+    "frontend-design": {
+      "source": "anthropics/skills",
+      "ref": "1ed29a03dc852d30fa6ef2ca53a67dc2c2c2c563",
+      "commit": "1ed29a03dc852d30fa6ef2ca53a67dc2c2c2c563",
+      "sourceType": "github",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "computedHash": "a7c81a25c7ea1972f7049cd0282545c72ae92237c1b45ba7b1370fab498f5f9b"
+    },
+    "skill-creator": {
+      "source": "anthropics/skills",
+      "ref": "1ed29a03dc852d30fa6ef2ca53a67dc2c2c2c563",
+      "commit": "1ed29a03dc852d30fa6ef2ca53a67dc2c2c2c563",
+      "sourceType": "github",
+      "skillPath": "skills/skill-creator/SKILL.md",
+      "computedHash": "9a4c219061b075fd8485d32e81377fa848affc4c2dab90bea960d241127d33c9"
+    },
+    "vercel-react-best-practices": {
+      "source": "vercel-labs/agent-skills",
+      "ref": "e23951b8cad2f4b1e7e176c5731127c1263fe86f",
+      "commit": "e23951b8cad2f4b1e7e176c5731127c1263fe86f",
+      "sourceType": "github",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "computedHash": "92f4779a7b8c4a2758bee4c4c036ae05073afcf79642e75607ff3bbb857a28bc"
+    },
+    "web-design-guidelines": {
+      "source": "vercel-labs/agent-skills",
+      "ref": "e23951b8cad2f4b1e7e176c5731127c1263fe86f",
+      "commit": "e23951b8cad2f4b1e7e176c5731127c1263fe86f",
+      "sourceType": "github",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "computedHash": "4f68ae07187fb0d1fb78c88b503d089da4cf5a9d9625d1f2e425b1590bf96d92"
+    }
+  }
+}
