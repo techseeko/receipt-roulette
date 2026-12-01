@@ -1,8 +1,9 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import NotFound from '@/pages/not-found';
 import {
   ArrowUpRight,
+  Camera,
   Check,
   CircleDollarSign,
   Plus,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
+import type { Worker } from 'tesseract.js';
 
 type Friend = { id: string; name: string; color: string; ink: string };
 type FoodItem = { id: string; name: string; price: number; owners: string[] };
@@ -26,6 +28,7 @@ type AppData = {
   mode: GameMode;
 };
 type GameResult = { friendId: string; extra: number; mode: GameMode };
+type ScannedItem = { id: string; name: string; price: number; selected: boolean };
 
 const STORAGE_KEY = 'receipt-roulette-draft-v1';
 const colors = [
@@ -92,6 +95,37 @@ function allocateCents(totalCents: number, weights: number[]) {
   return result.map((value) => value / 100);
 }
 
+function parseReceiptItems(text: string): Omit<ScannedItem, 'selected'>[] {
+  const excludedLine = /\b(subtotal|tax|vat|service charge|tip|gratuity|total|balance|change|cash|visa|mastercard|payment|tender|discount|coupon|thank you|amount due|transaction)\b/i;
+  const amountAtEnd = /(?:[$€£]\s*)?((?:\d{1,3}(?:,\d{3})+|\d+)(?:[.,]\d{2})?)(?:\s*(?:USD|EUR|GBP))?\s*$/i;
+  const amountOnly = /(?:[$€£]\s*)?(?:\d{1,3}(?:,\d{3})+|\d+)(?:[.,]\d{2})?\s*$/i;
+  const parsed: Omit<ScannedItem, 'selected'>[] = [];
+
+  for (const [index, rawLine] of text.split(/\r?\n/).entries()) {
+    const line = rawLine.replace(/\s+/g, ' ').trim();
+    if (!line || excludedLine.test(line)) continue;
+
+    const match = amountAtEnd.exec(line);
+    if (!match || match.index === undefined) continue;
+    const rawPrice = match[1];
+    const normalizedPrice = rawPrice.includes(',') && !rawPrice.includes('.') && /,\d{2}$/.test(rawPrice)
+      ? rawPrice.replace(',', '.')
+      : rawPrice.replace(/,/g, '');
+    const price = Number(normalizedPrice);
+    if (!Number.isFinite(price) || price <= 0 || price > 10000) continue;
+
+    let name = line.slice(0, match.index).trim();
+    name = name.replace(amountOnly, '').trim();
+    name = name.replace(/^\d+(?:\.\d+)?\s*(?:x|×)\s*/i, '');
+    name = name.replace(/^[\s:;.,|•\-–—]+|[\s:;.,|•\-–—]+$/g, '').trim();
+    if (!/\p{L}{2}/u.test(name)) continue;
+
+    parsed.push({ id: `scan-${Date.now()}-${index}`, name, price });
+  }
+
+  return parsed.slice(0, 40);
+}
+
 function Avatar({ friend, testId }: { friend: Friend; testId: string }) {
   return (
     <span className="avatar" style={{ backgroundColor: friend.color, color: friend.ink }} data-testid={testId}>
@@ -108,6 +142,11 @@ function Home() {
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<GameResult | null>(null);
   const [gameError, setGameError] = useState('');
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanProgress, setScanProgress] = useState(0);
+  const [scanError, setScanError] = useState('');
+  const [scannedItems, setScannedItems] = useState<ScannedItem[]>([]);
+  const scanInputRef = useRef<HTMLInputElement>(null);
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
@@ -175,6 +214,65 @@ function Home() {
   const removeItem = (id: string) => {
     setDraft((previous) => ({ ...previous, items: previous.items.filter((item) => item.id !== id) }));
     setResult(null);
+  };
+  const scanReceipt = async (file: File) => {
+    setIsScanning(true);
+    setScanProgress(0);
+    setScanError('');
+    setScannedItems([]);
+    let worker: Worker | undefined;
+
+    try {
+      const { createWorker } = await import('tesseract.js');
+      worker = await createWorker('eng', undefined, {
+        logger: (message) => {
+          if (message.status === 'recognizing text') {
+            setScanProgress(Math.round(message.progress * 100));
+          }
+        },
+      });
+      const { data } = await worker.recognize(file);
+      const candidates = parseReceiptItems(data.text);
+      if (!candidates.length) {
+        setScanError('No item prices were clear enough to read. Try a brighter, flatter photo or add items manually.');
+        return;
+      }
+      setScannedItems(candidates.map((item) => ({ ...item, selected: true })));
+    } catch {
+      setScanError('Receipt reading did not finish. Try another photo or add items manually.');
+    } finally {
+      if (worker) await worker.terminate().catch(() => undefined);
+      setIsScanning(false);
+    }
+  };
+  const handleScanInput = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (file) void scanReceipt(file);
+  };
+  const updateScannedItem = (id: string, changes: Partial<ScannedItem>) => {
+    setScannedItems((previous) => previous.map((item) => item.id === id ? { ...item, ...changes } : item));
+  };
+  const applyScannedItems = (replaceCurrent: boolean) => {
+    const items = scannedItems
+      .filter((item) => item.selected && item.name.trim() && Number.isFinite(item.price) && item.price > 0)
+      .map((item) => ({ id: `i-${item.id}`, name: item.name.trim(), price: Math.round(item.price * 100) / 100, owners: [] }));
+    if (!items.length) {
+      setScanError('Select at least one item with a name and price.');
+      return;
+    }
+    const scannedSubtotal = items.reduce((sum, item) => sum + item.price, 0);
+    setDraft((previous) => ({
+      ...previous,
+      items: replaceCurrent ? items : [...previous.items, ...items],
+      amount: replaceCurrent ? scannedSubtotal : previous.amount + scannedSubtotal,
+    }));
+    setScannedItems([]);
+    setScanError('');
+  };
+  const discardScan = () => {
+    setScannedItems([]);
+    setScanError('');
   };
   const toggleOwner = (item: FoodItem, friendId: string) => {
     const owners = item.owners.includes(friendId)
@@ -289,7 +387,80 @@ function Home() {
                   </div>
                 ))}
               </div>
-              <button type="button" className="add-item" onClick={addItem} data-testid="button-add-item"><Plus size={15} /> Add a food or drink</button>
+              <div className="bill-actions">
+                <button type="button" className="scan-receipt" onClick={() => scanInputRef.current?.click()} disabled={isScanning} data-testid="button-scan-receipt">
+                  <Camera size={16} /> {isScanning ? 'Reading receipt…' : 'Scan receipt'}
+                </button>
+                <input
+                  ref={scanInputRef}
+                  className="scan-file-input"
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleScanInput}
+                  aria-label="Take or choose a receipt photo"
+                  data-testid="input-receipt-photo"
+                />
+                <button type="button" className="add-item" onClick={addItem} data-testid="button-add-item"><Plus size={15} /> Add a food or drink</button>
+              </div>
+              {isScanning && (
+                <div className="scan-progress" role="status" aria-live="polite" data-testid="status-scan-progress">
+                  <span className="scan-progress-track"><span style={{ width: `${scanProgress}%` }} /></span>
+                  <span>Reading on this device · {scanProgress}%</span>
+                </div>
+              )}
+              {scanError && <p className="scan-error" role="alert" data-testid="error-receipt-scan">{scanError}</p>}
+              {scannedItems.length > 0 && (
+                <div className="scan-review" data-testid="panel-scan-review">
+                  <div className="scan-review-heading">
+                    <div>
+                      <strong>Review detected items</strong>
+                      <p>Check names and prices. Selected items are split evenly by default.</p>
+                    </div>
+                    <button type="button" className="small-remove" aria-label="Discard scan" onClick={discardScan} data-testid="button-discard-scan"><X size={16} /></button>
+                  </div>
+                  <div className="scan-candidates">
+                    {scannedItems.map((item) => (
+                      <div className="scan-candidate" key={item.id} data-testid={`row-scan-item-${item.id}`}>
+                        <input
+                          type="checkbox"
+                          checked={item.selected}
+                          onChange={(event) => updateScannedItem(item.id, { selected: event.target.checked })}
+                          aria-label={`Select ${item.name}`}
+                          data-testid={`checkbox-scan-item-${item.id}`}
+                        />
+                        <input
+                          type="text"
+                          value={item.name}
+                          onChange={(event) => updateScannedItem(item.id, { name: event.target.value })}
+                          aria-label={`Edit name for ${item.name}`}
+                          data-testid={`input-scan-name-${item.id}`}
+                        />
+                        <label className="scan-price">
+                          <span>$</span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={item.price}
+                            onChange={(event) => updateScannedItem(item.id, { price: Number(event.target.value) })}
+                            aria-label={`Edit price for ${item.name}`}
+                            data-testid={`input-scan-price-${item.id}`}
+                          />
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="scan-review-actions">
+                    <button type="button" className="scan-append" onClick={() => applyScannedItems(false)} disabled={!scannedItems.some((item) => item.selected && item.name.trim() && item.price > 0)} data-testid="button-add-scanned-items">
+                      Add to current list
+                    </button>
+                    <button type="button" className="button-primary scan-replace" onClick={() => applyScannedItems(true)} disabled={!scannedItems.some((item) => item.selected && item.name.trim() && item.price > 0)} data-testid="button-replace-scanned-items">
+                      Replace items & subtotal
+                    </button>
+                  </div>
+                </div>
+              )}
             </section>
 
             <section className="panel" aria-labelledby="friends-heading">

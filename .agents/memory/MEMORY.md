@@ -1,0 +1,1 @@
+- [Receipt photo privacy](receipt-photo-privacy.md) — Receipt images should stay on-device during OCR.

@@ -147,6 +147,33 @@
 .small-remove:hover { background:#fff0ee; color:#d65b53; }
 .add-item { margin:5px 20px 17px; border:1px dashed #c9c3b7; background:transparent; border-radius:11px; color:#686b77; height:40px; width:calc(100% - 40px); display:flex; align-items:center; justify-content:center; gap:7px; font-size:12px; font-weight:600; }
 .add-item:hover { border-color:#8461dc; color:#6748c0; background:#f8f5ff; }
+.bill-actions { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); gap:9px; padding:0 20px 16px; }
+.bill-actions .add-item { margin:0; width:100%; min-height:42px; height:auto; padding:8px; }
+.scan-receipt { min-width:0; display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid #d9d0ef; border-radius:11px; background:#f3effc; color:#6244b4; min-height:42px; padding:8px 10px; font-size:12px; font-weight:700; transition:background .15s,border .15s,transform .15s; }
+.scan-receipt:hover { background:#ebe4fb; border-color:#b9a9e2; transform:translateY(-1px); }
+.scan-receipt:disabled { cursor:wait; opacity:.65; transform:none; }
+.scan-file-input { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.scan-progress { display:flex; align-items:center; gap:10px; padding:0 20px 15px; color:#777986; font:10px 'DM Mono',monospace; }
+.scan-progress-track { flex:1; height:5px; overflow:hidden; border-radius:99px; background:#ebe7dd; }
+.scan-progress-track span { display:block; height:100%; border-radius:inherit; background:#7853db; transition:width .2s ease; }
+.scan-error { margin:0 20px 14px; padding:10px 12px; border-radius:10px; background:#fff0ed; color:#a9443e; font-size:11px; line-height:1.45; }
+.scan-review { margin:0 16px 18px; padding:13px; border:1px solid #dcd4ef; border-radius:15px; background:#faf8ff; }
+.scan-review-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.scan-review-heading strong { display:block; color:#282a36; font-size:13px; }
+.scan-review-heading p { margin:4px 0 10px; color:#777986; font-size:10px; line-height:1.4; }
+.scan-candidates { display:grid; gap:5px; max-height:320px; overflow:auto; overscroll-behavior:contain; }
+.scan-candidate { display:grid; grid-template-columns:22px minmax(0,1fr) 88px; align-items:center; gap:7px; min-width:0; }
+.scan-candidate > input[type='checkbox'] { width:16px; height:16px; accent-color:#7853db; }
+.scan-candidate > input[type='text'] { width:100%; min-width:0; height:36px; border:1px solid #e5e0ee; border-radius:8px; background:#fff; padding:0 8px; color:#292b38; font-size:11px; }
+.scan-price { display:flex; align-items:center; height:36px; min-width:0; border:1px solid #e5e0ee; border-radius:8px; background:#fff; padding:0 7px; }
+.scan-price span { color:#96949a; font:10px 'DM Mono',monospace; }
+.scan-price input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:#292b38; padding:0 0 0 4px; text-align:right; font:11px 'DM Mono',monospace; }
+.scan-review-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+.scan-review-actions button { min-height:40px; padding:7px; border-radius:10px; font-size:10px; line-height:1.25; }
+.scan-append { border:1px solid #d8d0ec; background:#fff; color:#6244b4; font-weight:700; }
+.scan-append:hover { background:#f3effc; }
+.scan-review-actions button:disabled { cursor:not-allowed; opacity:.45; }
+.scan-review-actions .scan-replace { min-height:40px; box-shadow:0 3px 0 #5436af; }
 .item-empty { margin:0 8px 10px; padding:18px; border:1px dashed #d7d2c8; border-radius:14px; text-align:center; color:#878894; font-size:12px; }
 .friends-list { padding:0 18px 12px; }
 .friend-row { min-height:52px; display:flex; align-items:center; gap:10px; border-top:1px solid #efede6; }
@@ -228,6 +255,11 @@
   .panel { border-radius:18px; }
   .panel-head { padding:16px 16px 12px; }
   .bill-inputs { padding:0 16px 16px; }
+  .bill-actions { padding:0 16px 14px; grid-template-columns:1fr 1fr; gap:7px; }
+  .bill-actions .add-item,.scan-receipt { font-size:10px; }
+  .scan-progress { padding:0 16px 14px; }
+  .scan-error { margin-left:16px; margin-right:16px; }
+  .scan-review { margin-left:12px; margin-right:12px; padding:11px; }
   .item-row { grid-template-columns:minmax(90px,1fr) 82px 30px; gap:5px; padding:8px 5px; }
   .items-list { padding:0 10px 8px; }
   .item-name input { font-size:13px; }
@@ -243,4 +275,5 @@
   .mode-option { padding:9px; }
   .item-row { grid-template-columns:minmax(80px,1fr) 76px 27px; }
   .summary-detail { gap:7px; font-size:8px; }
+  .scan-review-actions { grid-template-columns:1fr; }
 }
